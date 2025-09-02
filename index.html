@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FTC 2025–2026 Quiz (Custom Set)</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #222;
+      --muted: #666;
+      --primary: #3b82f6;
+      --good: #16a34a;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; margin: 0; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px; }
+    .card { background: var(--card); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.06); padding: 22px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .sub { color: var(--muted); margin-bottom: 18px; }
+    .q-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+    .q-text { font-size: 18px; line-height: 1.5; }
+    .meta { color: var(--muted); font-size: 12px; }
+    .options { display: grid; gap: 10px; margin: 14px 0; }
+    .opt { display: flex; gap: 10px; align-items: flex-start; background: #f3f4f6; border-radius: 10px; padding: 10px 12px; cursor: pointer; border: 1px solid transparent; }
+    .opt input { margin-top: 4px; }
+    .opt:hover { background: #eef2ff; border-color: #dbeafe; }
+    .free { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #e5e7eb; background: #f9fafb; font-size: 16px; }
+    .actions { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .btn { padding: 10px 14px; border-radius: 10px; border: none; cursor: pointer; font-weight: 600; }
+    .primary { background: var(--primary); color: #fff; }
+    .secondary { background: #e5e7eb; }
+    .result { margin-top: 12px; font-weight: 600; }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .hidden { display: none; }
+    .pill { background: #eef2ff; color: #1e3a8a; border: 1px solid #dbeafe; font-size: 12px; padding: 3px 8px; border-radius: 999px; }
+    .footer { text-align: center; color: var(--muted); margin-top: 16px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>FTC 2025–2026 (DECODE) Quiz</h1>
+      <div class="sub">Custom question set provided by you • One question at a time • Instant feedback • Score at the end</div>
+
+      <div id="quiz">
+        <div class="q-head">
+          <div class="meta" id="progress">Question 1</div>
+          <div class="pill" id="qtype">Multiple Choice</div>
+        </div>
+        <div class="q-text" id="question"></div>
+        <div class="options" id="options"></div>
+        <div class="actions">
+          <button class="btn secondary" id="prevBtn">Back</button>
+          <div>
+            <button class="btn secondary" id="revealBtn">Reveal</button>
+            <button class="btn primary" id="submitBtn">Submit</button>
+            <button class="btn primary hidden" id="nextBtn">Next</button>
+          </div>
+        </div>
+        <div class="result" id="result"></div>
+      </div>
+
+      <div id="done" class="hidden">
+        <h2>All done!</h2>
+        <p id="score"></p>
+        <button class="btn primary" id="restartBtn">Restart</button>
+      </div>
+
+      <div class="footer">Tip: Some questions are <b>Select all that apply</b>. Text answers ignore capitalization and punctuation.</div>
+    </div>
+  </div>
+
+  <script>
+    // Helper: normalize text
+    const norm = s => s.toLowerCase().replace(/[^a-z0-9+ ]+/g, " ").replace(/\s+/g, " ").trim();
+
+    /**
+     * Question schema:
+     * { type: 'single'|'multi'|'text'|'tf', q: '...', options?: ['..'], correct: number|number[]|string|string[], note?: '...'}
+     */
+    const Q = [
+      { type: 'multi', q: 'List the six core values of FIRST (select all).', options: ['Discovery','Innovation','Impact','Inclusion','Fun','Teamwork'], correct: [0,1,2,3,4,5] },
+      { type: 'text', q: 'What is the best definition of FIRST\'s Gracious Professionalism?', correct: [
+        'treating others with value whether that is your teammate or your opponent',
+        'treating others with value whether that is your teammate or your opponent.'
+      ]},
+      { type: 'multi', q: 'What is the best definition of FIRST\'s Coopertition? (select all that apply)', options: [
+        'Cooperation + Competition',
+        'Showing kindness and respect in competitions',
+      ], correct: [0,1] },
+      { type: 'text', q: 'What does the Q&A system NOT do?', correct: [
+        'the q&a system is not a resource for firm predictions on how a situation might play out'
+      ]},
+      { type: 'multi', q: 'What is important for check-in at events? (select all that apply)', options: [
+        'Teams must check in by the published deadline or as directed by the Event Director',
+        'Check-in must be completed by a team adult and at least one student should be present at the venue'
+      ], correct: [0,1] },
+      { type: 'tf', q: "Can you bring another team's robot to the competition and compete?", correct: false, note: 'No. The robot and its major mechanisms should be built by the registered team.' },
+      { type: 'text', q: 'How often are team updates published?', correct: [
+        'team updates are scheduled every thursday beginning on kickoff day and end two weeks before the first championship'
+      ]},
+      { type: 'text', q: 'Which of the following are not allowed COTS items?', correct: [
+        'any component or mechanism which has been altered built concocted created cut heat treated manufactured modified painted or conjured partially or completely into the final form in which it will be used on the robot'
+      ]},
+      { type: 'text', q: 'When do you need to have your robot inspected?', correct: [
+        'before playing a qualification playoff match',
+        'before playing a qualification match',
+        'before playing a playoff match'
+      ], note: 'Most changes require re-inspection unless listed exceptions apply.' },
+      { type: 'tf', q: 'Can you get ranking points if your robot does not pass inspection at an event?', correct: false },
+      { type: 'tf', q: 'Can you play matches after removing parts that were included during the inspection?', correct: true, note: 'Only mechanisms present during inspection may be added/removed/reconfigured.' },
+      { type: 'multi', q: 'Personal safety protocol at events (select all that apply)', options: [
+        'Wear safety glasses or safety-rated glasses with side shields in field and pits',
+        'Wear closed-toe/heeled shoes',
+        'Tie back long hair and remove dangling items when working around a robot',
+        'Wear appropriate clothing',
+        'Walk in the venue',
+        'Comply with government/venue-specific health & safety requirements'
+      ], correct: [0,1,2,3,4,5] },
+      { type: 'tf', q: 'Can you yell at someone during a robotics meeting or at a meet/Qualifier if they have done something wrong?', correct: false },
+      { type: 'tf', q: 'Can you tell a team that they are not gracious professionals?', correct: false },
+      { type: 'tf', q: 'Can you jam or interfere with sensors or Wi‑Fi while a robot is on the field?', correct: false },
+      { type: 'tf', q: 'Can you practice during the opening ceremonies in your pit?', correct: false },
+      { type: 'tf', q: 'Does the practice field have specific times when you can use it?', correct: true, note: 'Yes, set by staff.' },
+      { type: 'multi', q: 'Where can you work at events? (select all that apply)', options: [
+        'In our pit', 'Another team\'s pit if they allow', 'In a queue'
+      ], correct: [0,1,2] },
+      { type: 'tf', q: 'Can you bring a noisemaker to events?', correct: false },
+      { type: 'tf', q: 'Can you communicate by walkie‑talkie at an event?', correct: false },
+      { type: 'text', q: 'Can you record your interactions with Referees, Inspectors, and Judges?', correct: [
+        'no not without their consent', 'no, not without their consent'
+      ]},
+      { type: 'tf', q: 'Are you allowed to set up a personal hotspot at an event?', correct: false },
+      { type: 'text', q: 'Where do you park your cart?', correct: [
+        'in your pit or designated staging area'
+      ]},
+      { type: 'single', q: 'How many people are allowed in the pits during ceremonies?', options: ['3','4','5','Unlimited'], correct: 2, note: '5 people (1 must remain to relay information).' },
+      { type: 'text', q: 'What is the size of the starting configuration of the robot?', correct: [
+        'must fit in 18x18 in cube', '18x18 in cube', '18 x 18 in cube', '18 inch cube', '18x18'
+      ]},
+      { type: 'tf', q: 'Motors and servos can be used to hold the robot in starting position. (R102)', correct: true },
+      { type: 'text', q: 'What is the weight limit of the robot? (R103)', correct: ['no weight limit'] },
+      { type: 'tf', q: 'Robots may purposefully detach and leave items on the field to help gameplay.', correct: false },
+      { type: 'multi', q: 'Safety aspects to follow (select all that apply)', options: [
+        'Do not damage the tile floor', 'No exposed sharp edges', 'Design robot for safety and fair play'
+      ], correct: [0,1,2] },
+      { type: 'text', q: 'Which of the following is true regarding materials/substances during a match? (R204)', correct: [
+        'the scoring elements stay with the field'
+      ]},
+      { type: 'tf', q: 'Can your mechanisms damage scoring elements?', correct: false },
+      { type: 'tf', q: 'Is the robot allowed to grab the floor to enhance grip through downward force?', correct: false },
+      { type: 'tf', q: 'Is any COTS item permissible even if it violates another rule?', correct: false },
+      { type: 'tf', q: 'Are you allowed to modify sheet metal by drilling or cutting it?', correct: true },
+      { type: 'tf', q: 'Are you allowed to have a two degree of freedom COTS product?', correct: false, note: 'Cannot exceed a single degree of mechanical freedom.' },
+      { type: 'multi', q: 'Exemptions to the single degree of freedom rule for COTS products (select all)', options: [
+        'Ratcheting devices (wrenches, bearings, etc.)',
+        'Holonomic wheels (omni or mecanum)',
+        'Dead‑wheel odometry kits',
+        'Universal joints / flexible shaft couplers',
+        'Ball joint linkages / rod ends / variable‑angle connectors'
+      ], correct: [0,1,2,3,4] },
+      { type: 'tf', q: 'Can you use last year\'s robot parts and code?', correct: true },
+      { type: 'single', q: 'How many signs with the team number must be on the robot?', options: ['1','2','3','4'], correct: 1 },
+      { type: 'single', q: 'What color does the robot number sign need to be?', options: ['White background','Red or Blue','Any color'], correct: 1 },
+      { type: 'text', q: 'The size of the alliance number sign is…', correct: ['6.5 inches by 2.5 inches','6.5 in by 2.5 in','6.5x2.5 inches','6.5 x 2.5 inches'] },
+      { type: 'text', q: 'What color is acceptable for the numbers on the sign?', correct: ['solid opaque white arabic numbers','opaque white arabic numbers'] },
+      { type: 'multi', q: 'Requirements for team numbers on ROBOT SIGNS (select all that apply)', options: [
+        'Solid opaque white Arabic numbers, 2.25 in (+/‑0.5 in) tall',
+        'Minimum 0.25 in of background around numbers',
+        'Numbers may be vertically stacked',
+        'Made of robust materials',
+        'Cannot be powered/illuminated'
+      ], correct: [0,1,3,4] },
+      { type: 'single', q: 'How many servos and DC motors are allowed? (R503)', options: ['8 motors + 4 servos','8 motors + 10 servos','10 motors + 8 servos'], correct: 1 },
+      { type: 'text', q: 'What servos are allowed?', correct: [
+        'less than or equal to 8 watts stall current less than or equal to 4 amps',
+        'or a linear servo stall current less than or equal to 1 amp'
+      ]},
+      { type: 'tf', q: 'Are you allowed to cover the sticker with the motor specs? (R504)', correct: false },
+      { type: 'tf', q: 'Are you allowed to take a motor or servo out of its housing? (R504)', correct: false },
+      { type: 'multi', q: 'What batteries are allowed on the robot? (select all that apply)', options: [
+        'One approved 12V NiMH main battery',
+        'COTS USB battery packs if they meet specified requirements',
+        'Any additional battery types'
+      ], correct: [0,1] },
+      { type: 'tf', q: 'Do you need a single main power switch for the robot battery?', correct: true, note: 'Exactly one main power switch must control all power from the ROBOT battery pack.' },
+      { type: 'text', q: 'What fuse must be installed in the main battery?', correct: ['20a atm mini blade fuse','20 a atm mini blade fuse','20 amp atm mini blade fuse'] },
+      { type: 'tf', q: 'Can you hide your wiring from inspectors?', correct: false },
+      { type: 'tf', q: 'For non‑battery energy sources, can you use parts other than springs, rubber bands, surgical tubing?', correct: true },
+      { type: 'text', q: 'Do all servos need to be plugged into the Expansion Hub or Control Hub?', correct: ['all servos need to be plugged in by the manufacturer s instructions','yes'] },
+      { type: 'tf', q: 'Can you change the color of wires used for battery or DC motors?', correct: false, note: 'Only the manufacturer decides.' },
+      { type: 'tf', q: 'Can you use different colored wires for servos?', correct: false },
+      { type: 'tf', q: 'Are you allowed to use a vision processor programmed off the Control/Expansion Hub (FTC SDK supported)?', correct: true },
+      { type: 'single', q: 'Are you allowed to stream video during a match from your on‑bot camera to the driver station?', options: ['No streaming allowed','Only UVC is allowed; no other streamers','Any streamer is allowed'], correct: 1 },
+      { type: 'text', q: 'What is the name of your Driver Hub at a competition? (R707)', correct: ['<team number>-ds','team number - ds'] },
+      { type: 'text', q: 'What is the name of your Control Hub at a competition? (R707)', correct: ['<team number>-<letter>-rc/ds','team number letter rc/ds'] },
+      { type: 'tf', q: 'Do you need to check for control system software updates before a competition?', correct: true },
+      { type: 'tf', q: 'Can you keep the default password on the Control Hub Wi‑Fi?', correct: false },
+      { type: 'tf', q: 'You must use the Logitech F310 gamepad controller. (R903)', correct: false },
+      { type: 'multi', q: 'Which controllers are allowed? (select all that apply)', options: [
+        'XBOX 360 Controller for Windows',
+        'Sony DualShock 4 Wireless Controller for PS4',
+        'Sony DualSense Wireless Controller for PS5',
+        'Etpark Wired Controller for PS4 REV‑39‑1865',
+        'REV Robotics USB PS4 Compatible Gamepad REV‑31‑2983',
+        'Quadstick game controller in Xbox 360 Emulation Mode'
+      ], correct: [0,1,2,3,4,5] },
+      { type: 'tf', q: 'You can obscure your driver station during a match.', correct: false, note: 'Screen must be clearly visible during match and inspection.' }
+    ];
+
+    // Shuffle for variety
+    const shuffled = [...Q].map((q, i) => ({...q, _idx: i}));
+
+    let i = 0, score = 0, answered = new Map();
+    const questionEl = document.getElementById('question');
+    const optionsEl  = document.getElementById('options');
+    const progressEl = document.getElementById('progress');
+    const qtypeEl    = document.getElementById('qtype');
+    const resultEl   = document.getElementById('result');
+    const submitBtn  = document.getElementById('submitBtn');
+    const nextBtn    = document.getElementById('nextBtn');
+    const prevBtn    = document.getElementById('prevBtn');
+    const revealBtn  = document.getElementById('revealBtn');
+
+    function tagFor(q){
+      return q.type === 'multi' ? 'Select all' : q.type === 'text' ? 'Short answer' : q.type === 'tf' ? 'True/False' : 'Multiple Choice';
+    }
+
+    function render(){
+      const q = shuffled[i];
+      progressEl.textContent = `Question ${i+1} of ${shuffled.length}`;
+      qtypeEl.textContent = tagFor(q);
+      questionEl.textContent = q.q;
+      optionsEl.innerHTML = '';
+      resultEl.textContent = '';
+      nextBtn.classList.add('hidden');
+
+      if(q.type === 'text'){
+        const inp = document.createElement('input');
+        inp.className = 'free';
+        inp.placeholder = 'Type your answer…';
+        inp.id = 'free';
+        optionsEl.appendChild(inp);
+      } else if(q.type === 'tf'){
+        ['True','False'].forEach((label, idx) => {
+          const wrap = document.createElement('label'); wrap.className = 'opt';
+          const radio = document.createElement('input'); radio.type = 'radio'; radio.name = 'rad'; radio.value = idx===0 ? 'true' : 'false';
+          wrap.appendChild(radio); wrap.appendChild(document.createTextNode(label));
+          optionsEl.appendChild(wrap);
+        });
+      } else if(q.type === 'single' || q.type === 'multi'){
+        q.options.forEach((opt, idx) => {
+          const wrap = document.createElement('label'); wrap.className = 'opt';
+          const inp = document.createElement('input'); inp.type = q.type === 'single' ? 'radio' : 'checkbox'; inp.name = 'opt'; inp.value = idx;
+          wrap.appendChild(inp); const txt = document.createElement('div'); txt.textContent = opt; wrap.appendChild(txt);
+          optionsEl.appendChild(wrap);
+        });
+      }
+    }
+
+    function evaluate(){
+      const q = shuffled[i];
+      let correct = false; let yourAnswer = '';
+
+      if(q.type === 'text'){
+        const v = norm(document.getElementById('free').value || '');
+        yourAnswer = v;
+        const answers = Array.isArray(q.correct) ? q.correct : [q.correct];
+        correct = answers.map(norm).some(a => v && (v === a || v.includes(a) || a.includes(v)));
+      } else if(q.type === 'tf'){
+        const picked = [...optionsEl.querySelectorAll('input[type=radio]')].find(r => r.checked);
+        if(!picked){ alert('Select True or False.'); return null; }
+        yourAnswer = picked.value === 'true';
+        correct = (picked.value === 'true') === q.correct;
+      } else if(q.type === 'single'){
+        const picked = [...optionsEl.querySelectorAll('input[type=radio]')].find(r => r.checked);
+        if(!picked){ alert('Select an option.'); return null; }
+        yourAnswer = Number(picked.value);
+        correct = Number(picked.value) === q.correct;
+      } else if(q.type === 'multi'){
+        const picked = [...optionsEl.querySelectorAll('input[type=checkbox]')].filter(c => c.checked).map(c => Number(c.value));
+        if(picked.length === 0){ alert('Select at least one option.'); return null; }
+        yourAnswer = picked;
+        const correctSet = new Set(q.correct);
+        correct = picked.length === q.correct.length && picked.every(v => correctSet.has(v));
+      }
+
+      answered.set(i, {correct, yourAnswer});
+      if(correct) score++;
+
+      // Feedback
+      resultEl.innerHTML = correct
+        ? `<span class="good">✔ Correct</span>${q.note ? ' — ' + q.note : ''}`
+        : `<span class="bad">✘ Incorrect</span>${q.note ? ' — ' + q.note : ''}`;
+
+      nextBtn.classList.remove('hidden');
+      return true;
+    }
+
+    submitBtn.addEventListener('click', () => { evaluate(); });
+    nextBtn.addEventListener('click', () => {
+      if(i < shuffled.length - 1){ i++; render(); } else finish();
+    });
+    prevBtn.addEventListener('click', () => { if(i>0){ i--; render(); } });
+    revealBtn.addEventListener('click', () => {
+      const q = shuffled[i];
+      let ansText = '';
+      if(q.type === 'text') ansText = Array.isArray(q.correct) ? q.correct[0] : q.correct;
+      if(q.type === 'tf') ansText = q.correct ? 'True' : 'False';
+      if(q.type === 'single') ansText = q.options[q.correct];
+      if(q.type === 'multi') ansText = q.correct.map(ix => q.options[ix]).join(', ');
+      resultEl.innerHTML = `Answer: <b>${ansText}</b>${q.note ? ' — ' + q.note : ''}`;
+      nextBtn.classList.remove('hidden');
+    });
+
+    function finish(){
+      document.getElementById('quiz').classList.add('hidden');
+      const done = document.getElementById('done');
+      done.classList.remove('hidden');
+      document.getElementById('score').textContent = `You scored ${score} / ${shuffled.length}`;
+      document.getElementById('restartBtn').onclick = () => { location.reload(); };
+    }
+
+    render();
+  </script>
+</body>
+</html>
